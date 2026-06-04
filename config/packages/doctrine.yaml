@@ -1,0 +1,78 @@
+doctrine:
+    dbal:
+        types:
+            array: 'Doctrine\DBAL\Types\JsonType'
+        connections:
+            default:
+                url: '%env(resolve:DATABASE_URL)%'
+            audit:
+                url: '%env(resolve:AUDIT_DATABASE_URL)%'
+            keys:
+                url: '%env(resolve:KEYS_DATABASE_URL)%'
+        default_connection: default
+
+    orm:
+        default_entity_manager: default
+        entity_managers:
+            default:
+                connection: default
+                naming_strategy: doctrine.orm.naming_strategy.underscore
+                auto_mapping: true
+                mappings:
+                    App:
+                        type: attribute
+                        is_bundle: false
+                        dir: '%kernel.project_dir%/src/Entity'
+                        prefix: 'App\Entity'
+                        alias: App
+                    gedmo_loggable:
+                        type: attribute
+                        is_bundle: false
+                        dir: '%kernel.project_dir%/vendor/gedmo/doctrine-extensions/src/Loggable/Entity'
+                        prefix: 'Gedmo\Loggable\Entity'
+                        alias: GedmoLoggable
+            audit:
+                connection: audit
+                naming_strategy: doctrine.orm.naming_strategy.underscore
+                mappings:
+                    gedmo_loggable:
+                        type: attribute
+                        is_bundle: false
+                        dir: '%kernel.project_dir%/vendor/gedmo/doctrine-extensions/src/Loggable/Entity'
+                        prefix: 'Gedmo\Loggable\Entity'
+                        alias: GedmoLoggable
+            keys:
+                connection: keys
+                naming_strategy: doctrine.orm.naming_strategy.underscore
+                mappings:
+                    KeyStore:
+                        type: attribute
+                        is_bundle: false
+                        dir: '%kernel.project_dir%/src/Entity/KeyStore'
+                        prefix: 'App\Entity\KeyStore'
+                        alias: KeyStore
+
+when@test:
+    doctrine:
+        dbal:
+            # "TEST_TOKEN" is typically set by ParaTest
+            dbname_suffix: '_test%env(default::TEST_TOKEN)%'
+
+when@prod:
+    doctrine:
+        orm:
+            auto_generate_proxy_classes: false
+            query_cache_driver:
+                type: pool
+                pool: doctrine.system_cache_pool
+            result_cache_driver:
+                type: pool
+                pool: doctrine.result_cache_pool
+
+    framework:
+        cache:
+            pools:
+                doctrine.result_cache_pool:
+                    adapter: cache.app
+                doctrine.system_cache_pool:
+                    adapter: cache.system
